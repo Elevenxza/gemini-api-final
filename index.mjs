@@ -1,32 +1,46 @@
-import 'dotenv/config';
 import express from 'express';
-import multer from 'multer';
 import cors from 'cors';
 import { GoogleGenAI } from "@google/genai";
+import path from 'path';
+import { fileURLToPath } from 'url';
+
+// Setup agar folder 'public' bisa dibaca
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 const app = express();
-const upload = multer();
 
-const ai = new GoogleGenAI({ apiKey: "AIzaSyDoaJmh5Kz8mxslPEqkiu1it5GzHccedkU" });
+// --- PENTING: PASTE API KEY KAMU DI BAWAH INI ---
+const ai = new GoogleGenAI({ apiKey: "AIzaSyDoaJmh5Kz8mxslPEqkiu1it5GzHccedkU" }); 
 const GEMINI_MODEL = "gemini-2.5-flash";
 
-app.use(express.json());
 app.use(cors());
+app.use(express.json());
 
-// === FITUR TEKS ===
-app.post('/generate-text', async (req, res) => {
-    const { prompt } = req.body;
+// 1. TUGAS BARU: Sajikan file Frontend (HTML/CSS/JS)
+app.use(express.static(path.join(__dirname, 'public')));
+
+// 2. ENDPOINT CHATBOT (Khusus untuk Web)
+app.post('/api/chat', async (req, res) => {
+    const { conversation } = req.body; // Menerima riwayat chat
     try {
+        // Format pesan agar dimengerti Gemini
+        const contents = conversation.map(msg => ({
+            role: msg.role, // 'user' atau 'model'
+            parts: [{ text: msg.text }]
+        }));
+
         const response = await ai.models.generateContent({
             model: GEMINI_MODEL,
-            contents: prompt
+            contents: contents
         });
+
         res.json({ result: response.text });
     } catch (e) {
+        console.log(e);
         res.status(500).json({ error: e.message });
     }
 });
 
-// Jalankan Server
-const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => console.log(`Server nyala di http://localhost:${PORT}`));
+const PORT = 3000;
+app.listen(PORT, () => console.log(`Website Chatbot siap di http://localhost:${PORT}`));
